@@ -1,11 +1,9 @@
 // The module 'vscode' contains the VS Code extensibility API
 import * as vscode from 'vscode';
-import { CurrentOpenProvider } from './CurrentOpenProvider';
-import { HistoryProvider } from './HistoryProvider';
+import { WorkspaceFolderProvider } from './WorkspaceFolderProvider';
 import { OnlyOfficeEditorProvider } from './OnlyOfficeEditorProvider';
 import { LocalFileServer } from './localFileServer';
 import { FileItem } from './FileItem';
-import { removeFromHistory, clearHistory } from './fileHistory';
 import { SettingsPanel } from './settingsPanel';
 
 let localFileServer: LocalFileServer | null = null;
@@ -28,18 +26,12 @@ export async function activate(context: vscode.ExtensionContext) {
     vscode.window.showErrorMessage(`DocViewer: Failed to start local bridge server: ${err.message}`);
   }
 
-  // ── 1. Tree Data Providers (Currently Open & History) ────────────────────
-  const currentOpenProvider = new CurrentOpenProvider(context);
-  const historyProvider = new HistoryProvider(context);
+  // ── 1. Tree Data Provider (Workspace Files) ──────────────────────────────
+  const workspaceFolderProvider = new WorkspaceFolderProvider(context);
 
-  const currentOpenTreeView = vscode.window.createTreeView('doc-pi.currentOpenView', {
-    treeDataProvider: currentOpenProvider,
-    showCollapseAll: false,
-  });
-
-  const historyTreeView = vscode.window.createTreeView('doc-pi.historyView', {
-    treeDataProvider: historyProvider,
-    showCollapseAll: false,
+  const workspaceFolderTreeView = vscode.window.createTreeView('doc-pi.workspaceFolderView', {
+    treeDataProvider: workspaceFolderProvider,
+    showCollapseAll: true,
   });
 
   // ── 2. OnlyOffice Custom Editor Provider ────────────────────────────────
@@ -61,46 +53,6 @@ export async function activate(context: vscode.ExtensionContext) {
     }
   );
 
-  // -- Close File tab from Currently Open view --
-  const closeFileCmd = vscode.commands.registerCommand(
-    'doc-pi.closeFile',
-    async (item: FileItem) => {
-      if (!item?.fileUri) { return; }
-      const targetPath = item.fileUri.fsPath;
-      for (const tabGroup of vscode.window.tabGroups.all) {
-        for (const tab of tabGroup.tabs) {
-          if (
-            tab.input instanceof vscode.TabInputCustom &&
-            tab.input.uri.fsPath === targetPath
-          ) {
-            await vscode.window.tabGroups.close(tab);
-          }
-        }
-      }
-    }
-  );
-
-  // -- Remove single file from history --
-  const removeFileCmd = vscode.commands.registerCommand(
-    'doc-pi.removeFile',
-    (item: FileItem) => {
-      if (!item?.fileUri) { return; }
-      removeFromHistory(context, item.fileUri);
-    }
-  );
-
-  // -- Clear all history --
-  const clearHistoryCmd = vscode.commands.registerCommand('doc-pi.clearHistory', async () => {
-    const answer = await vscode.window.showWarningMessage(
-      'Clear all recent files from history?',
-      { modal: true },
-      'Clear'
-    );
-    if (answer === 'Clear') {
-      clearHistory(context);
-    }
-  });
-
   // -- Reveal in OS file explorer --
   const revealFileCmd = vscode.commands.registerCommand(
     'doc-pi.revealFile',
@@ -110,13 +62,9 @@ export async function activate(context: vscode.ExtensionContext) {
     }
   );
 
-  // -- Refresh views --
-  const refreshOpenFilesCmd = vscode.commands.registerCommand('doc-pi.refreshOpenFiles', () => {
-    currentOpenProvider.refresh();
-  });
-
-  const refreshHistoryCmd = vscode.commands.registerCommand('doc-pi.refreshHistory', () => {
-    historyProvider.refresh();
+  // -- Refresh workspace files view --
+  const refreshWorkspaceFilesCmd = vscode.commands.registerCommand('doc-pi.refreshWorkspaceFiles', () => {
+    workspaceFolderProvider.refresh();
   });
 
   // -- Open Settings form --
@@ -127,16 +75,11 @@ export async function activate(context: vscode.ExtensionContext) {
   // ── 4. Subscriptions ───────────────────────────────────────────────────
   context.subscriptions.push(
     { dispose: () => localFileServer?.stop() },
-    currentOpenTreeView,
-    historyTreeView,
+    workspaceFolderTreeView,
     editorRegistration,
     openFileCmd,
-    closeFileCmd,
-    removeFileCmd,
-    clearHistoryCmd,
     revealFileCmd,
-    refreshOpenFilesCmd,
-    refreshHistoryCmd,
+    refreshWorkspaceFilesCmd,
     openSettingsCmd
   );
 }
