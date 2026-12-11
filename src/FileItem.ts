@@ -30,14 +30,30 @@ const ICON_MAP: Record<string, string> = {
   '.pdf': 'pdf.svg',
 };
 
-export type ItemType = 'openFile' | 'historyFile';
+export type ItemType = 'openFile' | 'historyFile' | 'workspaceFile';
 
-/** A single file entry in the Currently Open or History tree view. */
+/** A directory entry in the Workspace Files tree view. */
+export class FolderItem extends vscode.TreeItem {
+  constructor(
+    public readonly folderUri: vscode.Uri,
+    label?: string,
+    collapsibleState = vscode.TreeItemCollapsibleState.Collapsed
+  ) {
+    super(label ?? path.basename(folderUri.fsPath), collapsibleState);
+    this.resourceUri = folderUri;
+    this.iconPath = vscode.ThemeIcon.Folder;
+    this.tooltip = folderUri.fsPath;
+    this.contextValue = 'workspaceFolder';
+  }
+}
+
+/** A single file entry in the tree view. */
 export class FileItem extends vscode.TreeItem {
   constructor(
     public readonly fileUri: vscode.Uri,
     public readonly itemType: ItemType,
-    extensionPath: string
+    extensionPath: string,
+    showDescription = true
   ) {
     super(path.basename(fileUri.fsPath), vscode.TreeItemCollapsibleState.None);
 
@@ -51,8 +67,15 @@ export class FileItem extends vscode.TreeItem {
       this.iconPath = new vscode.ThemeIcon('file');
     }
 
-    // Show the parent directory as the description
-    this.description = path.dirname(fileUri.fsPath);
+    if (showDescription) {
+      const workspaceFolder = vscode.workspace.getWorkspaceFolder(fileUri);
+      if (workspaceFolder) {
+        const rel = path.relative(workspaceFolder.uri.fsPath, path.dirname(fileUri.fsPath));
+        this.description = rel || '.';
+      } else {
+        this.description = path.dirname(fileUri.fsPath);
+      }
+    }
     this.tooltip = fileUri.fsPath;
     this.contextValue = itemType;
 

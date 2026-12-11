@@ -26,14 +26,9 @@
     "views": {
       "docviewer-sidebar": [
         {
-          "id": "doc-pi.currentOpenView",
-          "name": "Currently Open",
-          "contextualTitle": "Currently Open Files"
-        },
-        {
-          "id": "doc-pi.historyView",
-          "name": "History",
-          "contextualTitle": "Recent Files History"
+          "id": "doc-pi.workspaceFolderView",
+          "name": "Files",
+          "contextualTitle": "Openable Files in Workspace"
         }
       ]
     },
@@ -43,33 +38,13 @@
         "title": "Open in OnlyOffice"
       },
       {
-        "command": "doc-pi.closeFile",
-        "title": "Close Editor",
-        "icon": "$(close)"
-      },
-      {
-        "command": "doc-pi.removeFile",
-        "title": "Remove from History",
-        "icon": "$(trash)"
-      },
-      {
-        "command": "doc-pi.clearHistory",
-        "title": "Clear All History",
-        "icon": "$(clear-all)"
-      },
-      {
         "command": "doc-pi.revealFile",
         "title": "Reveal in File Explorer",
         "icon": "$(folder)"
       },
       {
-        "command": "doc-pi.refreshOpenFiles",
-        "title": "Refresh Open Files",
-        "icon": "$(refresh)"
-      },
-      {
-        "command": "doc-pi.refreshHistory",
-        "title": "Refresh History",
+        "command": "doc-pi.refreshWorkspaceFiles",
+        "title": "Refresh",
         "icon": "$(refresh)"
       },
       {
@@ -81,51 +56,26 @@
     "menus": {
       "view/title": [
         {
-          "command": "doc-pi.refreshOpenFiles",
-          "when": "view == doc-pi.currentOpenView",
+          "command": "doc-pi.refreshWorkspaceFiles",
+          "when": "view == doc-pi.workspaceFolderView",
           "group": "navigation@1"
         },
         {
           "command": "doc-pi.openSettings",
-          "when": "view == doc-pi.currentOpenView",
+          "when": "view == doc-pi.workspaceFolderView",
           "group": "navigation@2"
-        },
-        {
-          "command": "doc-pi.clearHistory",
-          "when": "view == doc-pi.historyView",
-          "group": "navigation@1"
-        },
-        {
-          "command": "doc-pi.refreshHistory",
-          "when": "view == doc-pi.historyView",
-          "group": "navigation@2"
-        },
-        {
-          "command": "doc-pi.openSettings",
-          "when": "view == doc-pi.historyView",
-          "group": "navigation@3"
         }
       ],
       "view/item/context": [
         {
-          "command": "doc-pi.closeFile",
-          "when": "viewItem == openFile",
-          "group": "inline@1"
-        },
-        {
-          "command": "doc-pi.removeFile",
-          "when": "viewItem == historyFile",
+          "command": "doc-pi.revealFile",
+          "when": "viewItem == workspaceFile",
           "group": "inline@1"
         },
         {
           "command": "doc-pi.revealFile",
-          "when": "viewItem == openFile || viewItem == historyFile",
+          "when": "viewItem == workspaceFile",
           "group": "context@1"
-        },
-        {
-          "command": "doc-pi.removeFile",
-          "when": "viewItem == historyFile",
-          "group": "context@2"
         }
       ]
     },
